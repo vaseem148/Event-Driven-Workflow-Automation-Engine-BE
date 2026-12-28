@@ -1,0 +1,37 @@
+{
+  "stations": [
+    {"id": "order", "kind": "hook", "key": "order", "name": "An order comes in", "x": 0, "y": 0, "with": {"once": "event.number", "sample": {"number": "N1042", "name": "Noor Rahman", "phone": "+971500001234", "area": "Al Quoz", "card": "**** 4411", "items": [{"sku": "KET-01", "name": "Copper kettle", "many": 1, "price": 240}, {"sku": "CUP-06", "name": "Six tea cups", "many": 2, "price": 95}], "total": 430}}},
+    {"id": "stock", "kind": "ask", "key": "stock", "name": "Look in the stock room", "x": 11, "y": 0, "with": {"method": "POST", "url": "http://town/stock/check", "body": "{ order: order.number, items: order.items }", "times": 5, "pause": "10 seconds"}},
+    {"id": "there", "kind": "split", "key": "all_there", "name": "Is everything there?", "x": 22, "y": 0, "with": {"rules": [{"id": "yes", "name": "yes", "when": "stock.body.available"}]}},
+    {"id": "bank", "kind": "ask", "key": "bank", "name": "Charge the card", "x": 33, "y": 0, "with": {"method": "POST", "url": "http://town/bank/charge", "body": "{ order: order.number, amount: order.total, card: order.card }", "times": 6, "pause": "20 seconds"}},
+    {"id": "big", "kind": "split", "key": "size", "name": "Is it a big one?", "x": 44, "y": 0, "with": {"rules": [{"id": "big", "name": "over 500", "when": "order.total > 500"}]}},
+    {"id": "boss", "kind": "person", "key": "boss", "name": "Ask the manager", "x": 11, "y": 20, "with": {"title": "Send order {{ order.number }} for {{ order.total.money(\"AED\") }}?", "text": "{{ order.name }}, {{ order.area }}: {{ order.items.map(i => i.many + \" × \" + i.name).join(\", \") }}. The card has been charged.", "yes": "Send it", "no": "Stop it", "long": "1 day"}},
+    {"id": "sold_out", "kind": "tell", "key": "sold_out", "name": "Say that it is sold out", "x": 33, "y": 10, "with": {"by": "phone", "to": "{{ order.phone }}", "text": "Hello {{ order.name.split(\" \").first() }}, we are sorry: {{ stock.body.missing.join(\" and \") }} sold out this morning. Your card was not charged."}},
+    {"id": "declined", "kind": "tell", "key": "declined", "name": "Ask for another card", "x": 44, "y": 10, "with": {"by": "phone", "to": "{{ order.phone }}", "text": "Hello {{ order.name.split(\" \").first() }}, your bank said no to order {{ order.number }}: {{ bank.error }}. Do you have another card?"}},
+    {"id": "refund", "kind": "ask", "key": "refund", "name": "Give the money back", "x": 22, "y": 20, "with": {"method": "POST", "url": "http://town/bank/refund", "body": "{ receipt: bank.body.receipt }", "times": 8, "pause": "30 seconds"}},
+    {"id": "sorry", "kind": "tell", "key": "sorry", "name": "Say sorry", "x": 33, "y": 20, "with": {"by": "phone", "to": "{{ order.phone }}", "text": "Hello {{ order.name.split(\" \").first() }}, we could not take order {{ order.number }}. {{ order.total.money(\"AED\") }} are on their way back to your card."}},
+    {"id": "courier", "kind": "ask", "key": "courier", "name": "Call the courier", "x": 11, "y": 30, "with": {"method": "POST", "url": "http://town/courier/parcels", "body": "{ order: order.number, to: order.area, items: order.items.sum(i => i.many) }", "times": 8, "pause": "30 seconds"}},
+    {"id": "sent", "kind": "tell", "key": "sent", "name": "Say that it is on its way", "x": 22, "y": 30, "with": {"by": "phone", "to": "{{ order.phone }}", "text": "Hello {{ order.name.split(\" \").first() }}, parcel {{ courier.body.parcel }} is on its way. It should be with you by {{ courier.body.arrives.format(\"dddd\") }}."}},
+    {"id": "arrived", "kind": "wait", "key": "arrived", "name": "Wait until it has arrived", "x": 33, "y": 30, "with": {"mode": "event", "event": "parcel.delivered", "about": "{{ courier.body.parcel }}", "long": "2 days"}},
+    {"id": "thanks", "kind": "tell", "key": "thanks", "name": "Say thank you", "x": 44, "y": 30, "with": {"by": "phone", "to": "{{ order.phone }}", "text": "Hello {{ order.name.split(\" \").first() }}, your parcel was delivered at {{ arrived.at.format(\"HH:mm\") }}. Is everything all right? Just write back."}},
+    {"id": "lost", "kind": "tell", "key": "lost", "name": "Tell the team", "x": 44, "y": 40, "with": {"by": "mail", "to": "parcels@shop.example", "subject": "Parcel {{ courier.body.parcel }} has not arrived", "text": "Two days are over and nobody has seen it. Order {{ order.number }}, {{ order.name }}, {{ order.phone }}."}}
+  ],
+  "tubes": [
+    {"from": "order", "out": "out", "to": "stock"},
+    {"from": "stock", "out": "out", "to": "there"},
+    {"from": "there", "out": "yes", "to": "bank"},
+    {"from": "there", "out": "else", "to": "sold_out"},
+    {"from": "bank", "out": "out", "to": "big"},
+    {"from": "bank", "out": "no", "to": "declined"},
+    {"from": "big", "out": "big", "to": "boss"},
+    {"from": "big", "out": "else", "to": "courier"},
+    {"from": "boss", "out": "yes", "to": "courier"},
+    {"from": "boss", "out": "no", "to": "refund"},
+    {"from": "boss", "out": "late", "to": "refund"},
+    {"from": "refund", "out": "out", "to": "sorry"},
+    {"from": "courier", "out": "out", "to": "sent"},
+    {"from": "sent", "out": "out", "to": "arrived"},
+    {"from": "arrived", "out": "out", "to": "thanks"},
+    {"from": "arrived", "out": "late", "to": "lost"}
+  ]
+}

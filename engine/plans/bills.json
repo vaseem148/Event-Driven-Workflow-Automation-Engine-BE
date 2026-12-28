@@ -1,0 +1,22 @@
+{
+  "stations": [
+    {"id": "morning", "kind": "clock", "key": "morning", "name": "Every weekday at nine", "x": 0, "y": 0, "with": {"cron": "0 9 * * 1-5"}},
+    {"id": "unpaid", "kind": "ask", "key": "unpaid", "name": "Ask for the unpaid bills", "x": 11, "y": 0, "with": {"method": "GET", "url": "http://town/bills/unpaid", "times": 10, "pause": "1 minute"}},
+    {"id": "bills", "kind": "each", "key": "bill", "name": "One capsule for every bill", "x": 22, "y": 0, "with": {"list": "unpaid.body.filter(b => b.days >= 7)", "lanes": 5}},
+    {"id": "remind", "kind": "tell", "key": "remind", "name": "Remind them", "x": 33, "y": 0, "with": {"by": "phone", "to": "{{ bill.phone }}", "text": "Hello {{ bill.name.split(\" \").first() }}, bill {{ bill.number }} over {{ bill.amount.money(\"AED\") }} has been open for {{ bill.days }} days. Could you have a look?"}},
+    {"id": "paid", "kind": "wait", "key": "paid", "name": "Wait for the money", "x": 44, "y": 0, "with": {"mode": "event", "event": "bill.paid", "about": "{{ bill.number }}", "long": "2 days"}},
+    {"id": "again", "kind": "tell", "key": "again", "name": "Remind them once more", "x": 11, "y": 12, "with": {"by": "phone", "to": "{{ bill.phone }}", "text": "Hello {{ bill.name.split(\" \").first() }}, bill {{ bill.number }} is still open. Please call us if something is wrong with it."}},
+    {"id": "sum", "kind": "gather", "key": "all", "name": "Wait for all of them", "x": 22, "y": 12, "with": {"value": "{ number: bill.number, amount: bill.amount, paid: paid != nothing and paid.bill == bill.number }"}},
+    {"id": "report", "kind": "tell", "key": "report", "name": "Write down what came in", "x": 33, "y": 12, "with": {"by": "mail", "to": "office@shop.example", "subject": "{{ all.count(b => b.paid) }} of {{ all.length }} bills are paid", "text": "Came in: {{ all.filter(b => b.paid).sum(b => b.amount).money(\"AED\") }}. Still open: {{ all.filter(b => not b.paid).map(b => b.number).join(\", \") }}."}}
+  ],
+  "tubes": [
+    {"from": "morning", "out": "out", "to": "unpaid"},
+    {"from": "unpaid", "out": "out", "to": "bills"},
+    {"from": "bills", "out": "item", "to": "remind"},
+    {"from": "remind", "out": "out", "to": "paid"},
+    {"from": "paid", "out": "out", "to": "sum"},
+    {"from": "paid", "out": "late", "to": "again"},
+    {"from": "again", "out": "out", "to": "sum"},
+    {"from": "sum", "out": "out", "to": "report"}
+  ]
+}

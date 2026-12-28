@@ -1,0 +1,21 @@
+{
+  "stations": [
+    {"id": "two", "kind": "clock", "key": "night", "name": "Every night at two", "x": 0, "y": 0, "with": {"cron": "0 2 * * *"}},
+    {"id": "shelf", "kind": "ask", "key": "shelf", "name": "Look at every shelf", "x": 11, "y": 0, "with": {"method": "GET", "url": "http://town/shelf", "times": 10, "pause": "1 minute"}},
+    {"id": "low", "kind": "each", "key": "thing", "name": "Take what is running low", "x": 22, "y": 0, "with": {"list": "shelf.body.filter(t => t.left < t.least)", "lanes": 0}},
+    {"id": "slowly", "kind": "limit", "key": "slowly", "name": "Two a minute", "x": 33, "y": 0, "with": {"many": 2, "per": "1 minute", "by": ""}},
+    {"id": "supplier", "kind": "ask", "key": "supplier", "name": "Order more", "x": 44, "y": 0, "with": {"method": "POST", "url": "http://town/supplier/orders", "body": "{ sku: thing.sku, many: thing.least * 3 - thing.left }", "times": 10, "pause": "2 minutes"}},
+    {"id": "all", "kind": "gather", "key": "ordered", "name": "Wait for all of them", "x": 11, "y": 12, "with": {"value": "{ name: thing.name, days: supplier.body.days }"}},
+    {"id": "mail", "kind": "tell", "key": "mail", "name": "Write it down", "x": 22, "y": 12, "with": {"by": "mail", "to": "stock@shop.example", "subject": "{{ ordered.length }} things ordered", "text": "{{ ordered.map(o => o.name + \" (\" + o.days + \" days)\").join(\", \") }}"}},
+    {"id": "nothing", "kind": "tell", "key": "full", "name": "Everything is full", "x": 33, "y": 12, "with": {"by": "mail", "to": "stock@shop.example", "subject": "Nothing to order", "text": "Every shelf is full enough."}}
+  ],
+  "tubes": [
+    {"from": "two", "out": "out", "to": "shelf"},
+    {"from": "shelf", "out": "out", "to": "low"},
+    {"from": "low", "out": "item", "to": "slowly"},
+    {"from": "low", "out": "empty", "to": "nothing"},
+    {"from": "slowly", "out": "out", "to": "supplier"},
+    {"from": "supplier", "out": "out", "to": "all"},
+    {"from": "all", "out": "out", "to": "mail"}
+  ]
+}

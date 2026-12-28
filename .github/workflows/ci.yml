@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.100'
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked --workspace
+      - name: The engine for the browser
+        run: cargo build --locked -p barid-wasm --profile web --target wasm32-unknown-unknown
+
+  lightning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.100'
+      - uses: Swatinem/rust-cache@v2
+      - name: One order, and the lights go out after every step
+        run: cargo run --locked --release -p barid-engine --example order
+      - name: Eighty orders, a program that is killed eight times, and a bad bank
+        run: cargo test --locked --release -p barid-server --test kill -- --nocapture
+      - name: Orders in a second
+        run: cargo run --locked --release -p barid-server --example flood
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t barid .
+      - name: Kill the container with an order in it, and look whether the order gets through
+        run: |
+          at=localhost:4026/api
+          up() { for _ in $(seq 1 30); do curl -fs "$at/health" && return; sleep 1; done; exit 1; }
+          docker run -d --name barid -p 4026:4026 barid
+          up
+          key="$(curl -fs -H 'content-type: application/json' -d '{"name":"Blue Door"}' "$at/offices" | jq -r .key)"
+          ask() { curl -fs -H "authorization: Bearer $key" -H 'content-type: application/json' "$@"; }
+          run="$(ask -d '{"name":"Noor Rahman","total":120}' "$at/town/order" | jq .run)"
+          docker kill barid
+          docker start barid
+          up
+          # The parcel may take two days. In a practice office a day is over at once.
+          for _ in 1 2 3 4; do ask -d '{"ahead":86400000}' "$at/clock" > /dev/null; sleep 2; done
+          for _ in $(seq 1 30); do
+            told="$(ask "$at/runs/$run")"
+            if [ "$(jq -r .status <<< "$told")" = done ]; then break; fi
+            sleep 1
+          done
+          jq -r '.facts[][1] | select(.is == "passed") | "\(.at): \(.out)"' <<< "$told"
+          test "$(jq -r .status <<< "$told")" = done
+          test "$(jq '[.facts[][1] | select(.is == "passed" and .at == "bank" and .out == "out")] | length' <<< "$told")" -le 1

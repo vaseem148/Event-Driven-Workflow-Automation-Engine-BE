@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = ["engine", "server", "wasm"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/vaseem148/Event-Driven-Workflow-Automation-Engine-BE"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# Thousands of made-up workflows go through it in the tests.
+[profile.dev.package.barid-engine]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+overflow-checks = true
+
+[profile.web]
+inherits = "release"
+# wasm-bindgen looks for the list of features, and wasm-opt takes the names out afterwards.
+strip = false
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+overflow-checks = false

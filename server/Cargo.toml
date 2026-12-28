@@ -1,0 +1,46 @@
+[package]
+name = "barid-server"
+description = "Barid's server: one program, one file for every office"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+default-run = "barid"
+
+[lib]
+name = "barid_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "barid"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6"
+axum = { version = "0.8.9", features = ["macros"] }
+barid-engine = { path = "../engine" }
+blake3 = "1.8.9"
+chacha20poly1305 = "0.11"
+futures-util = "0.3.34"
+hmac = "0.13"
+rand = "0.10.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "http2"] }
+rusqlite = { version = "0.44.0", features = ["bundled", "fallible_uint"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11"
+tokio = { version = "1.55.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tower-http = { version = "0.7.1", features = ["compression-gzip", "cors", "fs", "set-header"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tower = { version = "0.5.3", features = ["util"] }

@@ -1,0 +1,21 @@
+{
+  "stations": [
+    {"id": "form", "kind": "hook", "key": "form", "name": "Somebody fills in the form", "x": 0, "y": 5, "with": {"sample": {"name": "  emma clarke ", "phone": "050 000 4711", "pieces": 40, "text": "Forty cups for our new office kitchen, please."}}},
+    {"id": "clean", "kind": "shape", "key": "lead", "name": "Tidy it up", "x": 11, "y": 5, "with": {"fields": [["name", "form.name.trim().split(\" \").map(n => n.capital()).join(\" \")"], ["phone", "form.phone.digits()"], ["pieces", "form.pieces.text().number() ?? 1"], ["text", "form.text"]]}},
+    {"id": "team", "kind": "tell", "key": "team", "name": "Tell the team", "x": 22, "y": 0, "with": {"by": "mail", "to": "sales@shop.example", "subject": "{{ lead.name }}: {{ lead.pieces }} {{ lead.pieces == 1 ? \"piece\" : \"pieces\" }}", "text": "{{ lead.text }} ({{ lead.phone }})"}},
+    {"id": "size", "kind": "split", "key": "size", "name": "How big is it?", "x": 22, "y": 10, "with": {"rules": [{"id": "big", "name": "20 or more", "when": "lead.pieces >= 20"}]}},
+    {"id": "who", "kind": "person", "key": "who", "name": "Who calls back?", "x": 33, "y": 10, "with": {"title": "Will you call {{ lead.name }}?", "text": "{{ lead.text }} {{ lead.pieces }} pieces, {{ lead.phone }}.", "yes": "I will call", "no": "Not worth it", "long": "4 hours"}},
+    {"id": "soon", "kind": "tell", "key": "soon", "name": "Say that somebody calls", "x": 44, "y": 5, "with": {"by": "phone", "to": "{{ lead.phone }}", "text": "Hello {{ lead.name.split(\" \").first() }}, thank you for writing. Somebody from our shop calls you today."}},
+    {"id": "late", "kind": "tell", "key": "late", "name": "Remind the team", "x": 44, "y": 15, "with": {"by": "mail", "to": "sales@shop.example", "subject": "Nobody has called {{ lead.name }}", "text": "It has been four hours. {{ lead.phone }}"}},
+    {"id": "thanks", "kind": "tell", "key": "thanks", "name": "Send the price list", "x": 33, "y": 20, "with": {"by": "phone", "to": "{{ lead.phone }}", "text": "Hello {{ lead.name.split(\" \").first() }}, here is our price list: https://shop.example/prices"}}
+  ],
+  "tubes": [
+    {"from": "form", "out": "out", "to": "clean"},
+    {"from": "clean", "out": "out", "to": "team"},
+    {"from": "clean", "out": "out", "to": "size"},
+    {"from": "size", "out": "big", "to": "who"},
+    {"from": "size", "out": "else", "to": "thanks"},
+    {"from": "who", "out": "yes", "to": "soon"},
+    {"from": "who", "out": "late", "to": "late"}
+  ]
+}
