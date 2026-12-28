@@ -67,8 +67,8 @@ async fn come_in(
     let known = code.clone();
     let office = app.on_disk(move |app| office(app, &known)).await?;
     let practice = office.line.practice.load(std::sync::atomic::Ordering::Relaxed);
-    let (burst, each) = if practice { (60.0, 0.2) } else { (20_000.0, 0.000_2) };
-    app.limits.take(format!("hook {}", office.id()), burst, each)?;
+    let rate = if practice { 5.0 } else { f64::from(app.config.hook_rate) };
+    app.limits.take(format!("hook {}", office.id()), (rate * 4.0).max(60.0), 1.0 / rate)?;
     office.touch();
     let data: Value = if body.is_empty() {
         Value::Null

@@ -41,6 +41,7 @@ fn world(private: bool) -> World {
         proxy: false,
         most: 5,
         practice_days: 7,
+        hook_rate: 5_000,
         key: None,
         private,
     };

@@ -44,6 +44,8 @@ pub struct Config {
     /// Offices at the most, and days until a practice office without an owner is thrown away.
     pub most: i64,
     pub practice_days: i64,
+    /// Events that an office takes in a second. For a moment it may be four times as many.
+    pub hook_rate: u32,
     /// From this the key for the secrets is made. Without it there is a file.
     pub key: Option<String>,
     /// Workflows may also ask addresses in the network where the server stands.
@@ -67,6 +69,7 @@ impl Config {
             proxy: yes("BEHIND_PROXY"),
             most: number("MAX_OFFICES", 500)?,
             practice_days: number("PRACTICE_DAYS", 7)?,
+            hook_rate: u32::try_from(number("HOOK_RATE", 5_000)?.max(1))?,
             key: var("SECRET_KEY"),
             private: yes("ALLOW_PRIVATE"),
         })

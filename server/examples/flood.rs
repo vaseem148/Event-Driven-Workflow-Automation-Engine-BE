@@ -36,6 +36,8 @@ async fn main() {
         proxy: false,
         most: 5,
         practice_days: 7,
+        // What is measured is the disk, not the limit.
+        hook_rate: 1_000_000,
         key: None,
         private: false,
     };
